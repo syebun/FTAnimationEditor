@@ -8,7 +8,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Utility
     /// <summary>
     /// 指定した型を実装する具象クラスを TypeCache から集めてインスタンス化する。
     /// 規格・マッチング戦略・一括編集操作・タブなど、「クラスを追加するだけで拡張できる」仕組みの土台。
-    /// このツールのアセンブリ（Assets/Syebun/FaceTrackingAnimationEditor 配下のコード）にあるクラスだけを対象にする。
+    /// このツールのアセンブリ（Packages/jp.syebun.ft-animation-editor 配下のコード）にあるクラスだけを対象にする。
     /// </summary>
     public static class TypeInstanceCollector
     {
