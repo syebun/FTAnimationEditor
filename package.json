@@ -5,7 +5,9 @@
   "version": "0.1.0",
   "author": {
     "name": "syebun",
+    "url": "https://github.com/syebun",
     "email": "syebun@gmail.com"
   },
-  "unity" : "2022.3"
+  "unity" : "2022.3",
+  "vpmDependencies": {}
 }
