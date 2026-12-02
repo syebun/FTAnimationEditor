@@ -1,0 +1,11 @@
+{
+  "name": "jp.syebun.ft-animation-editor",
+  "displayName": "FT Animation Editor",
+  "description" : "Face Tracking Animation Editor",
+  "version": "0.1.0",
+  "author": {
+    "name": "syebun",
+    "email": "syebun@gmail.com"
+  },
+  "unity" : "2022.3"
+}
