@@ -23,7 +23,7 @@ namespace Syebun.FaceTrackingAnimationEditor
     [Serializable]
     public class TemplateSettings
     {
-        public const string DefaultPrefabAssetPath = "Assets/Syebun/9b_addFacials/FaceTracking/MA_UE_VRCFT_9b.prefab";
+        public const string DefaultPrefabAssetPath = "";
         private const string LastPrefabPrefKey = "Syebun.FaceTrackingAnimationEditor.TemplatePrefab";
 
         [Tooltip("テンプレート Prefab")]
@@ -44,19 +44,6 @@ namespace Syebun.FaceTrackingAnimationEditor
 
         [Tooltip("生成時に、対象メッシュの現在のシェイプキーの値で更新・追加して作り直すクリップ名（テンプレートの「表情を無効化」用。空欄で無効）")]
         public string defaultFaceClipName = "F_Default";
-
-        [Tooltip("FX コントローラーを「共通」「目周り」「口周り」の 3 つに分ける")]
-        public bool splitEyeMouth = true;
-
-        [Tooltip("目周りとみなすシェイプ名の接頭辞（テンプレート側のシェイプ名で判定。大小無視）")]
-        public List<string> eyeShapePrefixes = new List<string> { "Eye", "Brow" };
-
-        [Tooltip("分割時のファイル名の接尾辞（共通 / 目周り / 口周り）")]
-        public string commonControllerSuffix = "_Common";
-
-        public string eyeControllerSuffix = "_Eye";
-
-        public string mouthControllerSuffix = "_Mouth";
 
         /// <summary>テンプレート Prefab。未設定なら旧形式の設定から読み込む。</summary>
         public GameObject ResolvePrefab()

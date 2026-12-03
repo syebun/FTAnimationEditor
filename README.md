@@ -10,8 +10,6 @@ VRChat アバターのフェイストラッキング用 AnimationClip を、ま�
   [Unified Blendshapes](https://docs.vrcft.io/docs/tutorial-avatars/tutorial-avatars-extras/unified-blendshapes)（VRCFaceTracking）の名前を基準に、アバターのシェイプキーを自動で割り当てます。ARKit 名のアバターにも対応しています。
 - **テンプレートからの一括生成**
   テンプレート Prefab を指定するだけで、アニメーション・Animator Controller・Prefab をアバター用に作り直します。
-- **FX の分割**
-  FX を「共通」「目周り」「口周り」の 3 つの Animator Controller に分けて出力できます。
 - **デフォルト状態の設定**
   目を開いている状態など、各表情のニュートラル状態のシェイプキーを設定できます。
 - **表情リセット用クリップの作成**
@@ -45,8 +43,8 @@ VRChat アバターのフェイストラッキング用 AnimationClip を、ま�
 
 ### VPM Package として
 
-以下リンクから
-[Add to VCC](vcc://vpm/addRepo?url=https://syebun.github.io/vpm-repos/index.json)
+以下リンクから  
+[Syebun VPM Packages](https://syebun.github.io/vpm-repos/)
 
 ## 使い方
 

@@ -18,7 +18,6 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
         public readonly List<string> UpdatedClips = new List<string>();
         public readonly List<AnimationClip> Clips = new List<AnimationClip>();
         public readonly List<string> Controllers = new List<string>();
-        public readonly List<string> SplitControllers = new List<string>();
         public readonly List<string> Warnings = new List<string>();
         public readonly List<string> Errors = new List<string>();
         public readonly TemplateTranslationLog Translation = new TemplateTranslationLog();
@@ -47,7 +46,6 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             var sb = new StringBuilder(Summary).AppendLine();
             if (PrefabPath != null) sb.AppendLine("[Prefab] " + PrefabPath);
             foreach (var c in Controllers) sb.AppendLine("[Controller] " + c);
-            foreach (var c in SplitControllers) sb.AppendLine("[分割] " + c);
             if (DefaultFace != null) sb.AppendLine("[表情リセット] " + DefaultFace);
             foreach (var p in CreatedClips) sb.AppendLine("[作成] " + p);
             foreach (var p in UpdatedClips) sb.AppendLine("[更新] " + p);
@@ -80,9 +78,8 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             try
             {
                 var clipMap = GenerateClips(profile, analysis, templateRoot, outRoot, matchingRenderers, report);
-                var regionMap = new Dictionary<Object, List<AnimatorController>>();
-                var controllerMap = GenerateControllers(settings, analysis, clipMap, templateRoot, outRoot, regionMap, report);
-                GeneratePrefab(settings, controllerMap, regionMap, outRoot, report);
+                var controllerMap = GenerateControllers(analysis, clipMap, templateRoot, outRoot, report);
+                GeneratePrefab(settings, controllerMap, outRoot, report);
             }
             catch (Exception e)
             {
@@ -354,30 +351,16 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             return map;
         }
 
-        /// <param name="regionMap">分割したとき、テンプレートのコントローラー → 部位側コントローラー（目・口の順）</param>
         private static Dictionary<Object, Object> GenerateControllers(
-            TemplateSettings settings, TemplateAnalysis analysis, Dictionary<Motion, Motion> clipMap,
-            string templateRoot, string outRoot, Dictionary<Object, List<AnimatorController>> regionMap, TemplateGenerationReport report)
+            TemplateAnalysis analysis, Dictionary<Motion, Motion> clipMap,
+            string templateRoot, string outRoot, TemplateGenerationReport report)
         {
             var map = new Dictionary<Object, Object>();
-
-            // 生成クリップ → テンプレートのクリップ（部位の判定はテンプレート側のシェイプ名で行う）
-            var templateSourceOf = new Dictionary<AnimationClip, AnimationClip>();
-            foreach (var kv in clipMap)
-            {
-                if (kv.Value is AnimationClip dest && kv.Key is AnimationClip src) templateSourceOf[dest] = src;
-            }
-            var classifier = FaceRegionControllerSplitter.PrefixClassifier(
-                settings.eyeShapePrefixes,
-                clip => templateSourceOf.TryGetValue(clip, out var src) ? src : null);
 
             foreach (var info in analysis.Controllers.Where(c => c.NeedsReplacement))
             {
                 var sourcePath = AssetDatabase.GetAssetPath(info.Controller);
                 var destPath = MapPath(sourcePath, templateRoot, outRoot, "Animators/External");
-                var split = settings.splitEyeMouth && new FaceRegionControllerSplitter(classifier).CanSplit(info.Controller);
-                var basePath = destPath;
-                if (split) destPath = InsertSuffix(basePath, settings.commonControllerSuffix);
                 AssetFolderUtility.EnsureFolder(Path.GetDirectoryName(destPath));
 
                 CopyAssetKeepingGuid(sourcePath, destPath);
@@ -400,41 +383,13 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
                 report.ReplacedMotions += replaced;
                 report.Controllers.Add($"{destPath}（{replaced} 箇所）");
                 map[info.Controller] = dest;
-
-                if (!split) continue;
-
-                var paths = new Dictionary<FaceRegion, string>
-                {
-                    { FaceRegion.Eye, InsertSuffix(basePath, settings.eyeControllerSuffix) },
-                    { FaceRegion.Mouth, InsertSuffix(basePath, settings.mouthControllerSuffix) },
-                };
-                var result = new FaceRegionControllerSplitter(classifier).Split(dest, paths);
-                report.Warnings.AddRange(result.Warnings);
-                if (!result.HasAny) continue;
-
-                var line = new StringBuilder("共通: " + destPath);
-                var list = new List<AnimatorController>();
-                foreach (var region in FaceRegionControllerSplitter.Regions)
-                {
-                    if (!result.Controllers.TryGetValue(region, out var c)) continue;
-                    list.Add(c);
-                    line.Append($" / {(region == FaceRegion.Eye ? "目周り" : "口周り")}: {paths[region]}（{result.MovedCounts[region]} 個）");
-                }
-                regionMap[info.Controller] = list;
-                report.SplitControllers.Add(line.ToString());
             }
 
             return map;
         }
 
-        private static string InsertSuffix(string assetPath, string suffix)
-        {
-            var dir = Path.GetDirectoryName(assetPath)?.Replace('\\', '/');
-            return dir + "/" + Path.GetFileNameWithoutExtension(assetPath) + suffix + Path.GetExtension(assetPath);
-        }
-
         private static void GeneratePrefab(
-            TemplateSettings settings, Dictionary<Object, Object> controllerMap, Dictionary<Object, List<AnimatorController>> regionMap,
+            TemplateSettings settings, Dictionary<Object, Object> controllerMap,
             string outRoot, TemplateGenerationReport report)
         {
             var destPath = outRoot + "/" + ClipNamingRule.Sanitize(settings.ResolveOutputPrefabName()) + ".prefab";
@@ -444,7 +399,6 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             try
             {
                 report.ReplacedReferences = SerializedReferenceUtility.ReplaceReferences(contents, controllerMap);
-                AddRegionComponents(contents, controllerMap, regionMap);
                 report.Prefab = PrefabUtility.SaveAsPrefabAsset(contents, destPath, out var success);
                 if (!success) report.Errors.Add("Prefab の保存に失敗しました: " + destPath);
                 report.PrefabPath = destPath;
@@ -452,39 +406,6 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             finally
             {
                 PrefabUtility.UnloadPrefabContents(contents);
-            }
-        }
-
-        /// <summary>
-        /// 共通側コントローラーを参照しているコンポーネント（MA Merge Animator など）を、部位ごとに子オブジェクトへ複製し、
-        /// 複製側の参照を部位側コントローラーに差し替える（目 → 口 の順）。
-        /// </summary>
-        private static void AddRegionComponents(GameObject root, Dictionary<Object, Object> controllerMap, Dictionary<Object, List<AnimatorController>> regionMap)
-        {
-            foreach (var pair in regionMap)
-            {
-                if (!controllerMap.TryGetValue(pair.Key, out var common)) continue;
-                var components = SerializedReferenceUtility.FindComponentsReferencing(root, common);
-
-                foreach (var component in components)
-                {
-                    foreach (var regionController in pair.Value)
-                    {
-                        var child = new GameObject(regionController.name);
-                        child.transform.SetParent(component.transform, false);
-                        if (!UnityEditorInternal.ComponentUtility.CopyComponent(component)
-                            || !UnityEditorInternal.ComponentUtility.PasteComponentAsNew(child))
-                        {
-                            Object.DestroyImmediate(child);
-                            continue;
-                        }
-                        var copy = child.GetComponents(component.GetType()).LastOrDefault();
-                        if (copy != null)
-                        {
-                            SerializedReferenceUtility.ReplaceReferences(copy, new Dictionary<Object, Object> { { common, regionController } });
-                        }
-                    }
-                }
             }
         }
 

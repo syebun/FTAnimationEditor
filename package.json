@@ -9,5 +9,7 @@
     "email": "syebun@gmail.com"
   },
   "unity" : "2022.3",
+  "license": "MIT",
+  "licenseUrl": "https://https://github.com/syebun/FTAnimationEditor/blob/main/LICENSE",
   "vpmDependencies": {}
 }

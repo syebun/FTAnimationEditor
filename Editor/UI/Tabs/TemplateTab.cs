@@ -105,30 +105,6 @@ namespace Syebun.FaceTrackingAnimationEditor.UI.Tabs
             var defaultFaceProp = templateProp.FindPropertyRelative(nameof(TemplateSettings.defaultFaceClipName));
             EditorGUILayout.PropertyField(defaultFaceProp, new GUIContent(L.DefaultFaceClip, defaultFaceProp.tooltip));
 
-            var splitProp = templateProp.FindPropertyRelative(nameof(TemplateSettings.splitEyeMouth));
-            EditorGUILayout.PropertyField(splitProp, new GUIContent(L.SplitEyeMouth, splitProp.tooltip));
-            if (splitProp.boolValue)
-            {
-                using (new EditorGUI.IndentLevelScope())
-                {
-                    var prefixesProp = templateProp.FindPropertyRelative(nameof(TemplateSettings.eyeShapePrefixes));
-                    EditorGUILayout.PropertyField(prefixesProp, new GUIContent(L.EyeShapePrefixes, prefixesProp.tooltip), true);
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        var commonSuffix = templateProp.FindPropertyRelative(nameof(TemplateSettings.commonControllerSuffix));
-                        var eyeSuffix = templateProp.FindPropertyRelative(nameof(TemplateSettings.eyeControllerSuffix));
-                        var mouthSuffix = templateProp.FindPropertyRelative(nameof(TemplateSettings.mouthControllerSuffix));
-                        EditorGUILayout.PrefixLabel(new GUIContent(L.SplitSuffix, commonSuffix.tooltip));
-                        using (new EditorGUI.IndentLevelScope(-EditorGUI.indentLevel))
-                        {
-                            commonSuffix.stringValue = EditorGUILayout.TextField(commonSuffix.stringValue);
-                            eyeSuffix.stringValue = EditorGUILayout.TextField(eyeSuffix.stringValue);
-                            mouthSuffix.stringValue = EditorGUILayout.TextField(mouthSuffix.stringValue);
-                        }
-                    }
-                }
-            }
-
             var settings = profile.template;
             var avatarFolder = context.AvatarRoot != null ? ClipNamingRule.Sanitize(context.AvatarRoot.name) : L.AvatarNamePlaceholder;
             EditorGUILayout.LabelField("→ " + settings.ResolveOutputFolder(profile) + "/" + avatarFolder + "/" + settings.ResolveOutputPrefabName() + ".prefab", EditorStyles.miniLabel);

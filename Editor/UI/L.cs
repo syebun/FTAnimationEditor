@@ -63,9 +63,6 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
         public const string OutputPrefabName = "出力 Prefab 名";
         public const string UnassignedPolicy = "未割当シェイプ";
         public const string DefaultFaceClip = "表情リセット用クリップ";
-        public const string SplitEyeMouth = "FX を共通／目周り／口周りに分割";
-        public const string EyeShapePrefixes = "目周りのシェイプ接頭辞";
-        public const string SplitSuffix = "接尾辞 (共通 / 目 / 口)";
         public const string TemplateAnalysis = "解析";
         public const string AddTemplateShapes = "テンプレートのシェイプをマッピングに追加";
         public const string Reanalyze = "再解析";
