@@ -69,6 +69,12 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
             return GUILayout.Button(label, EditorStyles.miniButton, GUILayout.Width(width));
         }
 
+        private static GUIStyle _leftMiniButton;
+
+        /// <summary>左寄せの小さいボタン（選択ウィンドウを開く値の欄用）。</summary>
+        public static GUIStyle LeftMiniButton =>
+            _leftMiniButton ?? (_leftMiniButton = new GUIStyle(EditorStyles.miniButton) { alignment = TextAnchor.MiddleLeft });
+
         public static void Header(string label)
         {
             EditorGUILayout.Space(4);

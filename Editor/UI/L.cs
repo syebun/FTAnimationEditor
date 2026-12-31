@@ -45,6 +45,14 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
         public const string DefaultStateTargets = "デフォルト状態のシェイプ";
         public const string DefaultStateTargetsTooltip = "ニュートラルクリップでの値。共有するクリップでは 0 になる";
         public const string AddTarget = "+ シェイプ追加";
+        public const string PickShapeTooltip = "クリックしてシェイプキーを選択";
+        public const string PickShapeTitle = "シェイプキーを選択";
+        public const string PickShapeMesh = "メッシュ";
+        public const string PickShapeHint = "チェックまたは Ctrl+クリックで複数選択、Shift+クリックで範囲選択";
+        public const string PickShapeEmpty = "一致するシェイプキーがありません";
+        public const string PickShapeStale = "選択中に元の行が変更されたため、反映しませんでした。もう一度選択してください。";
+        public const string PickShapeOk = "決定";
+        public const string PickShapeCancel = "キャンセル";
         public const string AddCurrentShapes = "+ 現在値から追加";
         public const string AddCurrentShapesTooltip = "自動マッチングの対象メッシュで、現在 0 以外の値になっているシェイプキーをその値のウェイトで追加する（既にあるものはウェイトを更新）";
         public const string AddParameter = "+ パラメータ追加";

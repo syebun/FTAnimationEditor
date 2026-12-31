@@ -32,8 +32,7 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
                     GUILayout.Space(24f);
                     EditorGUIHelper.StringPopup(pathProp, context.RendererPaths, GUILayout.Width(130f));
 
-                    var renderer = context.FindRenderer(pathProp.stringValue);
-                    EditorGUIHelper.StringPopup(shapeProp, renderer?.BlendShapeNames, GUILayout.MinWidth(120f));
+                    DrawShapeField(context, listProp, i, pathProp.stringValue, shapeProp);
 
                     var weight = EditorGUILayout.Slider(weightProp.floatValue, 0f, 100f, GUILayout.Width(140f));
                     if (!Mathf.Approximately(weight, weightProp.floatValue)) weightProp.floatValue = weight;
@@ -51,13 +50,20 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
                 GUILayout.Space(24f);
                 if (GUILayout.Button(L.AddTarget, EditorStyles.miniButton, GUILayout.Width(110f)))
                 {
-                    var index = listProp.arraySize;
-                    listProp.arraySize++;
-                    var element = listProp.GetArrayElementAtIndex(index);
-                    var paths = context.RendererPaths;
-                    element.FindPropertyRelative(nameof(BlendShapeTarget.rendererPath)).stringValue = paths.Length > 0 ? paths[0] : "Body";
-                    element.FindPropertyRelative(nameof(BlendShapeTarget.blendShapeName)).stringValue = "";
-                    element.FindPropertyRelative(nameof(BlendShapeTarget.weight)).floatValue = 100f;
+                    if (context.Renderers.Count > 0)
+                    {
+                        BlendShapePickerWindow.OpenForAdd(context, listProp);
+                    }
+                    else
+                    {
+                        // アバター未指定なら一覧を出せないので、手入力用の空の行を追加する
+                        var index = listProp.arraySize;
+                        listProp.arraySize++;
+                        var element = listProp.GetArrayElementAtIndex(index);
+                        element.FindPropertyRelative(nameof(BlendShapeTarget.rendererPath)).stringValue = "Body";
+                        element.FindPropertyRelative(nameof(BlendShapeTarget.blendShapeName)).stringValue = "";
+                        element.FindPropertyRelative(nameof(BlendShapeTarget.weight)).floatValue = 100f;
+                    }
                 }
 
                 var matching = context.AvatarRoot != null ? context.MatchingRenderers : null;
@@ -68,6 +74,28 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
                         AddCurrentNonZeroShapes(listProp, matching);
                     }
                 }
+            }
+        }
+
+        /// <summary>シェイプキー名の欄。クリックすると選択ウィンドウを開く（アバター未指定なら手入力）。</summary>
+        private static void DrawShapeField(FaceTrackingEditorContext context, SerializedProperty listProp, int index, string rendererPath, SerializedProperty shapeProp)
+        {
+            var shape = shapeProp.stringValue;
+            if (context.Renderers.Count == 0)
+            {
+                var next = EditorGUILayout.TextField(shape, GUILayout.MinWidth(120f));
+                if (next != shape) shapeProp.stringValue = next;
+                return;
+            }
+
+            string text;
+            if (string.IsNullOrEmpty(shape)) text = L.None;
+            else if (context.Exists(rendererPath, shape) == false) text = $"{shape}  {L.MissingMark}";
+            else text = shape;
+
+            if (GUILayout.Button(new GUIContent(text, L.PickShapeTooltip), EditorGUIHelper.LeftMiniButton, GUILayout.MinWidth(120f)))
+            {
+                BlendShapePickerWindow.OpenForReplace(context, listProp, index);
             }
         }
 
