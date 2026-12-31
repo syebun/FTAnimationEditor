@@ -91,7 +91,7 @@ namespace Syebun.FaceTrackingAnimationEditor.UI.Tabs
                 EditorGUILayout.PropertyField(outputProp, GUIContent.none);
                 if (GUILayout.Button(L.Browse, GUILayout.Width(50f)))
                 {
-                    var absolute = EditorUtility.OpenFolderPanel(L.OutputFolder, outputProp.stringValue, "");
+                    var absolute = EditorUtility.OpenFolderPanel(L.OutputFolder, AssetFolderUtility.GetBrowseStartFolder(outputProp.stringValue, so.targetObject), "");
                     if (!string.IsNullOrEmpty(absolute))
                     {
                         var relative = AssetFolderUtility.ToProjectRelative(absolute);

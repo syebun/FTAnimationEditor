@@ -18,6 +18,9 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
         public readonly List<string> UpdatedClips = new List<string>();
         public readonly List<AnimationClip> Clips = new List<AnimationClip>();
         public readonly List<string> Controllers = new List<string>();
+
+        /// <summary>「関連アセットをすべてコピー」で、変換せずにそのままコピーしたクリップ・マスクなど（出力先のパス）。</summary>
+        public readonly List<string> CopiedAssets = new List<string>();
         public readonly List<string> Warnings = new List<string>();
         public readonly List<string> Errors = new List<string>();
         public readonly TemplateTranslationLog Translation = new TemplateTranslationLog();
@@ -37,6 +40,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
         public string Summary =>
             $"クリップ 作成 {CreatedClips.Count} / 更新 {UpdatedClips.Count}、コントローラー {Controllers.Count}（差し替え {ReplacedMotions} 箇所）、" +
             $"置換シェイプ {Translation.Remapped.Count} / 未割当 {Translation.Unassigned.Count}（リセット用 {Translation.UnassignedResetOnly.Count}）/ 無効 {Translation.Disabled.Count}" +
+            (CopiedAssets.Count > 0 ? $"、そのままコピー {CopiedAssets.Count}" : "") +
             (DefaultStateClips.Count > 0 ? $"、デフォルト状態 {DefaultStateClips.Count} クリップ" : "") +
             (DefaultFace != null ? $"、{DefaultFace}" : "") +
             (HasError ? $"、エラー {Errors.Count}" : "");
@@ -46,6 +50,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             var sb = new StringBuilder(Summary).AppendLine();
             if (PrefabPath != null) sb.AppendLine("[Prefab] " + PrefabPath);
             foreach (var c in Controllers) sb.AppendLine("[Controller] " + c);
+            foreach (var p in CopiedAssets) sb.AppendLine("[コピー] " + p);
             if (DefaultFace != null) sb.AppendLine("[表情リセット] " + DefaultFace);
             foreach (var p in CreatedClips) sb.AppendLine("[作成] " + p);
             foreach (var p in UpdatedClips) sb.AppendLine("[更新] " + p);
@@ -78,8 +83,10 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             try
             {
                 var clipMap = GenerateClips(profile, analysis, templateRoot, outRoot, matchingRenderers, report);
-                var controllerMap = GenerateControllers(analysis, clipMap, templateRoot, outRoot, report);
-                GeneratePrefab(settings, controllerMap, outRoot, report);
+                var assetMap = settings.copyAllAnimationAssets
+                    ? TemplateAssetCopier.CopyAll(analysis.PrefabPath, clipMap, templateRoot, outRoot, report)
+                    : GenerateControllers(analysis, clipMap, templateRoot, outRoot, report);
+                GeneratePrefab(settings, assetMap, outRoot, report);
             }
             catch (Exception e)
             {
@@ -371,13 +378,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
                     continue;
                 }
 
-                // 中身を上書きコピーするとテンプレート側の名前のままになるので、ファイル名に揃える
-                var expectedName = Path.GetFileNameWithoutExtension(destPath);
-                if (dest.name != expectedName)
-                {
-                    dest.name = expectedName;
-                    EditorUtility.SetDirty(dest);
-                }
+                MatchNameToFile(dest, destPath);
 
                 var replaced = AnimatorMotionUtility.ReplaceMotions(dest, clipMap);
                 report.ReplacedMotions += replaced;
@@ -389,7 +390,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
         }
 
         private static void GeneratePrefab(
-            TemplateSettings settings, Dictionary<Object, Object> controllerMap,
+            TemplateSettings settings, Dictionary<Object, Object> assetMap,
             string outRoot, TemplateGenerationReport report)
         {
             var destPath = outRoot + "/" + ClipNamingRule.Sanitize(settings.ResolveOutputPrefabName()) + ".prefab";
@@ -398,7 +399,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             var contents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(settings.ResolvePrefab()));
             try
             {
-                report.ReplacedReferences = SerializedReferenceUtility.ReplaceReferences(contents, controllerMap);
+                report.ReplacedReferences = SerializedReferenceUtility.ReplaceReferences(contents, assetMap);
                 report.Prefab = PrefabUtility.SaveAsPrefabAsset(contents, destPath, out var success);
                 if (!success) report.Errors.Add("Prefab の保存に失敗しました: " + destPath);
                 report.PrefabPath = destPath;
@@ -425,7 +426,7 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
         }
 
         /// <summary>テンプレートの基準フォルダ（自動）からの相対構成を保って出力先のパスにする。</summary>
-        private static string MapPath(string sourcePath, string templateRoot, string outRoot, string fallbackSubFolder)
+        internal static string MapPath(string sourcePath, string templateRoot, string outRoot, string fallbackSubFolder)
         {
             if (sourcePath.StartsWith(templateRoot + "/", StringComparison.OrdinalIgnoreCase))
             {
@@ -434,8 +435,17 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             return outRoot + "/" + fallbackSubFolder + "/" + Path.GetFileName(sourcePath);
         }
 
+        /// <summary>中身を上書きコピーするとコピー元の名前のままになるので、メインオブジェクトの名前をファイル名に揃える。</summary>
+        internal static void MatchNameToFile(Object asset, string path)
+        {
+            var expectedName = Path.GetFileNameWithoutExtension(path);
+            if (asset.name == expectedName) return;
+            asset.name = expectedName;
+            EditorUtility.SetDirty(asset);
+        }
+
         /// <summary>コピー先が既にあれば中身だけ差し替えて GUID を保つ。</summary>
-        private static void CopyAssetKeepingGuid(string sourcePath, string destPath)
+        internal static void CopyAssetKeepingGuid(string sourcePath, string destPath)
         {
             if (AssetDatabase.LoadMainAssetAtPath(destPath) == null)
             {
@@ -452,8 +462,10 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             AssetDatabase.ImportAsset(destPath, ImportAssetOptions.ForceUpdate);
         }
 
+        private static readonly string[] MainObjectAnchors = { "!u!91 &9100000", "!u!74 &7400000", "!u!221 &22100000", "!u!319 &31900000" };
+
         /// <summary>
-        /// テキスト形式のアセットで、メインオブジェクト（AnimatorController は fileID 9100000）の m_Name を書き換える。
+        /// テキスト形式のアセットで、メインオブジェクト（AnimationClip / AnimatorController / OverrideController / AvatarMask）の m_Name を書き換える。
         /// 見つからなければそのまま返す（読み込み後に名前を揃える処理で補う）。
         /// </summary>
         private static string RenameMainObject(string yaml, string newName)
@@ -461,8 +473,8 @@ namespace Syebun.FaceTrackingAnimationEditor.Templates
             // YAML のクォートが必要な名前は書き換えない
             if (string.IsNullOrEmpty(newName) || newName.Trim() != newName || newName.IndexOfAny(":#{}[],&*!|>'\"%@`".ToCharArray()) >= 0) return yaml;
 
-            var header = yaml.IndexOf("&9100000", StringComparison.Ordinal);
-            if (header < 0) return yaml;
+            var header = MainObjectAnchors.Select(a => yaml.IndexOf(a, StringComparison.Ordinal)).FirstOrDefault(i => i >= 0);
+            if (header <= 0) return yaml;
             var nameIndex = yaml.IndexOf("m_Name: ", header, StringComparison.Ordinal);
             var nextDoc = yaml.IndexOf("\n--- ", header, StringComparison.Ordinal);
             if (nameIndex < 0 || (nextDoc >= 0 && nameIndex > nextDoc)) return yaml;

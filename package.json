@@ -2,7 +2,7 @@
   "name": "jp.syebun.ft-animation-editor",
   "displayName": "FT Animation Editor",
   "description" : "Face Tracking Animation Editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "syebun",
     "url": "https://github.com/syebun",
@@ -10,6 +10,6 @@
   },
   "unity" : "2022.3",
   "license": "MIT",
-  "licenseUrl": "https://https://github.com/syebun/FTAnimationEditor/blob/main/LICENSE",
+  "licenseUrl": "https://github.com/syebun/FTAnimationEditor/blob/main/LICENSE",
   "vpmDependencies": {}
 }

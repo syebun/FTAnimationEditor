@@ -94,7 +94,7 @@ namespace Syebun.FaceTrackingAnimationEditor.UI.Tabs
                 EditorGUILayout.PropertyField(outProp, new GUIContent(L.OutputFolder, outProp.tooltip));
                 if (GUILayout.Button(L.Browse, GUILayout.Width(50f)))
                 {
-                    var absolute = EditorUtility.OpenFolderPanel(L.OutputFolder, profile.template.ResolveOutputFolder(profile), "");
+                    var absolute = EditorUtility.OpenFolderPanel(L.OutputFolder, AssetFolderUtility.GetBrowseStartFolder(outProp.stringValue, profile), "");
                     var relative = AssetFolderUtility.ToProjectRelative(absolute);
                     if (relative != null) outProp.stringValue = relative;
                 }
@@ -104,6 +104,9 @@ namespace Syebun.FaceTrackingAnimationEditor.UI.Tabs
 
             var defaultFaceProp = templateProp.FindPropertyRelative(nameof(TemplateSettings.defaultFaceClipName));
             EditorGUILayout.PropertyField(defaultFaceProp, new GUIContent(L.DefaultFaceClip, defaultFaceProp.tooltip));
+
+            var copyAllProp = templateProp.FindPropertyRelative(nameof(TemplateSettings.copyAllAnimationAssets));
+            copyAllProp.boolValue = EditorGUILayout.ToggleLeft(new GUIContent(L.CopyAllAnimationAssets, copyAllProp.tooltip), copyAllProp.boolValue);
 
             var settings = profile.template;
             var avatarFolder = context.AvatarRoot != null ? ClipNamingRule.Sanitize(context.AvatarRoot.name) : L.AvatarNamePlaceholder;

@@ -63,6 +63,7 @@ namespace Syebun.FaceTrackingAnimationEditor.UI
         public const string OutputPrefabName = "出力 Prefab 名";
         public const string UnassignedPolicy = "未割当シェイプ";
         public const string DefaultFaceClip = "表情リセット用クリップ";
+        public const string CopyAllAnimationAssets = "関連する Animation / Animator をすべてコピーする";
         public const string TemplateAnalysis = "解析";
         public const string AddTemplateShapes = "テンプレートのシェイプをマッピングに追加";
         public const string Reanalyze = "再解析";

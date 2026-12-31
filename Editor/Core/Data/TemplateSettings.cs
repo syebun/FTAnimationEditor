@@ -45,6 +45,9 @@ namespace Syebun.FaceTrackingAnimationEditor
         [Tooltip("生成時に、対象メッシュの現在のシェイプキーの値で更新・追加して作り直すクリップ名（テンプレートの「表情を無効化」用。空欄で無効）")]
         public string defaultFaceClipName = "F_Default";
 
+        [Tooltip("テンプレートが参照する Animation Clip・Animator Controller・Avatar Mask・Blend Tree をすべて出力先にコピーし、コピー同士を参照させる。オフなら、ブレンドシェイプに関係しないものは元のテンプレートを参照する")]
+        public bool copyAllAnimationAssets;
+
         /// <summary>テンプレート Prefab。未設定なら旧形式の設定から読み込む。</summary>
         public GameObject ResolvePrefab()
         {
